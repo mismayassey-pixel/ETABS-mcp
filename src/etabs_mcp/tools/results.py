@@ -14,7 +14,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import ITEM_TYPE, check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import com_result, ITEM_TYPE, check_ret, error_response, success_response, to_python_list
 
 
 def register(mcp: FastMCP) -> None:
@@ -44,7 +44,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.Results.Setup.DeselectAllCasesAndCombosForOutput()
+            ret = com_result(sm.Results.Setup.DeselectAllCasesAndCombosForOutput())
             if isinstance(ret, tuple):
                 check_ret(ret[0], "Results.Setup.DeselectAllCasesAndCombosForOutput")
             else:
@@ -52,10 +52,10 @@ def register(mcp: FastMCP) -> None:
 
             if case_names:
                 for name in case_names:
-                    ret = sm.Results.Setup.SetCaseSelectedForOutput(name)
+                    ret = com_result(sm.Results.Setup.SetCaseSelectedForOutput(name))
             if combo_names:
                 for name in combo_names:
-                    ret = sm.Results.Setup.SetComboSelectedForOutput(name)
+                    ret = com_result(sm.Results.Setup.SetComboSelectedForOutput(name))
 
             return success_response(
                 {"cases": case_names, "combos": combo_names},
@@ -88,7 +88,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.Results.JointDispl(name, it, 0, [], [], [], [], [], [], [], [], [], [])
+            ret = com_result(sm.Results.JointDispl(name, it, 0, [], [], [], [], [], [], [], [], [], []))
             
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response("Failed to get joint displacements or no results available.")
@@ -144,7 +144,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.Results.JointReact(name, it, 0, [], [], [], [], [], [], [], [], [], [])
+            ret = com_result(sm.Results.JointReact(name, it, 0, [], [], [], [], [], [], [], [], [], []))
             
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response("Failed to get joint reactions or no results available.")
@@ -196,7 +196,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.Results.FrameForce(name, it, 0, [], [], [], [], [], [], [], [], [], [], [])
+            ret = com_result(sm.Results.FrameForce(name, it, 0, [], [], [], [], [], [], [], [], [], [], []))
             
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response("Failed to get frame forces or no results available.")
@@ -204,13 +204,15 @@ def register(mcp: FastMCP) -> None:
             num = ret[1]
             obj_names = to_python_list(ret[2])
             obj_sta = to_python_list(ret[3])
-            load_cases = to_python_list(ret[5])
-            p = to_python_list(ret[8])
-            v2 = to_python_list(ret[9])
-            v3 = to_python_list(ret[10])
-            t = to_python_list(ret[11])
-            m2 = to_python_list(ret[12])
-            m3 = to_python_list(ret[13])
+            # ret, NumberResults, Obj, ObjSta, Elm, ElmSta, LoadCase, StepType,
+            # StepNum, P, V2, V3, T, M2, M3
+            load_cases = to_python_list(ret[6])
+            p = to_python_list(ret[9])
+            v2 = to_python_list(ret[10])
+            v3 = to_python_list(ret[11])
+            t = to_python_list(ret[12])
+            m2 = to_python_list(ret[13])
+            m3 = to_python_list(ret[14])
 
             results = []
             for i in range(num):
@@ -240,7 +242,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.Results.BaseReact(0, [], [], [], [], [], [], [], [], [], [], [], [])
+            ret = com_result(sm.Results.BaseReact(0, [], [], [], [], [], [], [], [], [], 0.0, 0.0, 0.0))
             
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response("Failed to get base reactions or no results available.")

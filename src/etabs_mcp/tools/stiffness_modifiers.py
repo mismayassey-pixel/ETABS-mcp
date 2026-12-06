@@ -22,7 +22,7 @@ from typing import Any, Optional
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, success_response
+from etabs_mcp.helpers import check_ret, com_result, error_response, success_response
 
 
 # ────────────────────────────────────────────────────────────────────
@@ -102,12 +102,12 @@ def _resolve_frame_names(sm: Any, names: Optional[list[str]], group: str) -> lis
     if names:
         return list(names)
     if group:
-        ret = sm.FrameObj.GetNameListInGroup(group, 0, [])
+        ret = com_result(sm.FrameObj.GetNameListInGroup(group, 0, []))
         if isinstance(ret, tuple) and ret[0] == 0 and len(ret) > 2:
             return list(ret[2])
         return []
     # All frames
-    ret = sm.FrameObj.GetNameList(0, [])
+    ret = com_result(sm.FrameObj.GetNameList(0, []))
     if isinstance(ret, tuple) and ret[0] == 0 and len(ret) > 2:
         return list(ret[2])
     return []
@@ -118,12 +118,12 @@ def _resolve_area_names(sm: Any, names: Optional[list[str]], group: str) -> list
     if names:
         return list(names)
     if group:
-        ret = sm.AreaObj.GetNameListInGroup(group, 0, [])
+        ret = com_result(sm.AreaObj.GetNameListInGroup(group, 0, []))
         if isinstance(ret, tuple) and ret[0] == 0 and len(ret) > 2:
             return list(ret[2])
         return []
     # All areas
-    ret = sm.AreaObj.GetNameList(0, [])
+    ret = com_result(sm.AreaObj.GetNameList(0, []))
     if isinstance(ret, tuple) and ret[0] == 0 and len(ret) > 2:
         return list(ret[2])
     return []
@@ -133,7 +133,7 @@ def _apply_frame_mods(sm: Any, names: list[str], mods: list[float]) -> int:
     """Apply modifier array to a list of frame objects. Returns count applied."""
     count = 0
     for name in names:
-        ret = sm.FrameObj.SetModifiers(name, mods)
+        ret = com_result(sm.FrameObj.SetModifiers(name, mods))
         if isinstance(ret, tuple):
             check_ret(ret[0], f"FrameObj.SetModifiers({name})")
         else:
@@ -146,7 +146,7 @@ def _apply_area_mods(sm: Any, names: list[str], mods: list[float]) -> int:
     """Apply modifier array to a list of area objects. Returns count applied."""
     count = 0
     for name in names:
-        ret = sm.AreaObj.SetModifiers(name, mods)
+        ret = com_result(sm.AreaObj.SetModifiers(name, mods))
         if isinstance(ret, tuple):
             check_ret(ret[0], f"AreaObj.SetModifiers({name})")
         else:

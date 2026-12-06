@@ -16,7 +16,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import ITEM_TYPE, LOAD_PATTERN_TYPES, check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import com_result, ITEM_TYPE, LOAD_PATTERN_TYPES, check_ret, error_response, success_response, to_python_list
 
 
 def register(mcp: FastMCP) -> None:
@@ -46,7 +46,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             t = LOAD_PATTERN_TYPES.get(load_type, 8)  # 8 is Other
-            ret = sm.LoadPatterns.Add(name, t, self_weight_multiplier, True)
+            ret = com_result(sm.LoadPatterns.Add(name, t, self_weight_multiplier, True))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "LoadPatterns.Add")
             else:
@@ -73,7 +73,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.LoadPatterns.GetNameList(0, [])
+            ret = com_result(sm.LoadPatterns.GetNameList(0, []))
             if isinstance(ret, tuple) and ret[0] == 0:
                 names = to_python_list(ret[2]) if len(ret) > 2 else []
                 return success_response(names, message=f"Found {len(names)} load pattern(s).")
@@ -113,7 +113,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             if case_type == "LinearStatic":
-                ret = sm.LoadCases.StaticLinear.SetCase(name)
+                ret = com_result(sm.LoadCases.StaticLinear.SetCase(name))
                 if isinstance(ret, tuple):
                     check_ret(ret[0], "LoadCases.StaticLinear.SetCase")
                 else:
@@ -122,7 +122,7 @@ def register(mcp: FastMCP) -> None:
                                         message=f"Linear static case '{name}' defined.")
 
             elif case_type == "Modal":
-                ret = sm.LoadCases.ModalEigen.SetCase(name)
+                ret = com_result(sm.LoadCases.ModalEigen.SetCase(name))
                 if isinstance(ret, tuple):
                     check_ret(ret[0], "LoadCases.ModalEigen.SetCase")
                 else:
@@ -134,12 +134,12 @@ def register(mcp: FastMCP) -> None:
                 )
 
             elif case_type == "ResponseSpectrum":
-                ret = sm.LoadCases.ResponseSpectrum.SetCase(name)
+                ret = com_result(sm.LoadCases.ResponseSpectrum.SetCase(name))
                 if isinstance(ret, tuple):
                     check_ret(ret[0], "LoadCases.ResponseSpectrum.SetCase")
                 else:
                     check_ret(ret, "LoadCases.ResponseSpectrum.SetCase")
-                ret2 = sm.LoadCases.ResponseSpectrum.SetModalCase(name, modal_case)
+                ret2 = com_result(sm.LoadCases.ResponseSpectrum.SetModalCase(name, modal_case))
                 if isinstance(ret2, tuple):
                     check_ret(ret2[0], "LoadCases.ResponseSpectrum.SetModalCase")
                 return success_response(
@@ -149,7 +149,7 @@ def register(mcp: FastMCP) -> None:
                 )
 
             elif case_type == "NonlinearStatic":
-                ret = sm.LoadCases.StaticNonlinear.SetCase(name)
+                ret = com_result(sm.LoadCases.StaticNonlinear.SetCase(name))
                 if isinstance(ret, tuple):
                     check_ret(ret[0], "LoadCases.StaticNonlinear.SetCase")
                 else:
@@ -195,7 +195,7 @@ def register(mcp: FastMCP) -> None:
             if len(load_names) != len(scale_factors):
                 return error_response("load_names and scale_factors must have the same length.")
 
-            ret = sm.RespCombo.Add(name, combo_type)
+            ret = com_result(sm.RespCombo.Add(name, combo_type))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "RespCombo.Add")
             else:
@@ -205,7 +205,7 @@ def register(mcp: FastMCP) -> None:
                 # Using eCNameType.LoadCase (1) or LoadPattern (0). Assuming LoadCase (1) by default or let ETABS resolve.
                 # In many ETABS versions, SetCaseList requires (ComboName, CType, CName, ScaleFactor)
                 # CType: 0=Load case, 1=Load combo
-                ret2 = sm.RespCombo.SetCaseList(name, 0, load_name, scale_factors[idx])
+                ret2 = com_result(sm.RespCombo.SetCaseList(name, 0, load_name, scale_factors[idx]))
                 
             return success_response(
                 {"name": name, "items": len(load_names)},
@@ -250,7 +250,7 @@ def register(mcp: FastMCP) -> None:
             it = ITEM_TYPE.get(item_type, 0)
             val = [f1, f2, f3, m1, m2, m3]
 
-            ret = sm.PointObj.SetLoadForce(name, load_pattern, val, replace, "Global", it)
+            ret = com_result(sm.PointObj.SetLoadForce(name, load_pattern, val, replace, "Global", it))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "PointObj.SetLoadForce")
             else:
@@ -306,9 +306,9 @@ def register(mcp: FastMCP) -> None:
             # 1 = Force, 2 = Moment. We assume Force (1) for this tool.
             # ETABS API SetLoadDistributed args:
             # Name, LoadPat, MyType(1=Force,2=Moment), Dir, Dist1, Dist2, Val1, Val2, CSys, RelDist, Replace, ItemType
-            ret = sm.FrameObj.SetLoadDistributed(
+            ret = com_result(sm.FrameObj.SetLoadDistributed(
                 name, load_pattern, 1, dir, dist_1, dist_2, w1, w2, "Global", rel_dist, replace, it
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "FrameObj.SetLoadDistributed")
             else:
@@ -351,9 +351,9 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.AreaObj.SetLoadUniform(
+            ret = com_result(sm.AreaObj.SetLoadUniform(
                 name, load_pattern, value, dir, replace, "Global", it
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "AreaObj.SetLoadUniform")
             else:

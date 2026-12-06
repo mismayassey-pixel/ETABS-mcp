@@ -21,7 +21,7 @@ from typing import Optional
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import com_result, check_ret, error_response, success_response, to_python_list
 
 
 # ─────────────────────────────────────────────────────────────────────────────
@@ -98,15 +98,15 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             # Create/update modal case
-            ret = sm.LoadCases.ModalEigen.SetCase(case_name)
+            ret = com_result(sm.LoadCases.ModalEigen.SetCase(case_name))
             _check_tuple(ret, "LoadCases.ModalEigen.SetCase")
 
             # Set number of modes
-            ret = sm.LoadCases.ModalEigen.SetNumberModes(case_name, max_modes, min_modes)
+            ret = com_result(sm.LoadCases.ModalEigen.SetNumberModes(case_name, max_modes, min_modes))
             _check_tuple(ret, "LoadCases.ModalEigen.SetNumberModes")
 
             # Eigenvector shift value
-            ret = sm.LoadCases.ModalEigen.SetParameters(case_name, shift_value, 1e-9, 0)
+            ret = com_result(sm.LoadCases.ModalEigen.SetParameters(case_name, shift_value, 1e-9, 0))
             _check_tuple(ret, "LoadCases.ModalEigen.SetParameters")
 
             return success_response(
@@ -190,27 +190,27 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             # Create/update the RSA case
-            ret = sm.LoadCases.ResponseSpectrum.SetCase(case_name)
+            ret = com_result(sm.LoadCases.ResponseSpectrum.SetCase(case_name))
             _check_tuple(ret, "LoadCases.ResponseSpectrum.SetCase")
 
             # Set the modal case (mode shapes source)
-            ret = sm.LoadCases.ResponseSpectrum.SetModalCase(case_name, modal_case)
+            ret = com_result(sm.LoadCases.ResponseSpectrum.SetModalCase(case_name, modal_case))
             _check_tuple(ret, "LoadCases.ResponseSpectrum.SetModalCase")
 
             # Modal combination rule: CQC=1, SRSS=2, ABS=3, GMC=4, NRC=5, MISSING=6
             modal_combo_map = {"CQC": 1, "SRSS": 2, "ABS": 3, "GMC": 4}
             modal_combo_val = modal_combo_map.get(modal_combo.upper(), 1)
-            ret = sm.LoadCases.ResponseSpectrum.SetModalCombination(case_name, modal_combo_val, 5.0, 1, 0.0, 0.0)
+            ret = com_result(sm.LoadCases.ResponseSpectrum.SetModalCombination(case_name, modal_combo_val, 5.0, 1, 0.0, 0.0))
             _check_tuple(ret, "LoadCases.ResponseSpectrum.SetModalCombination")
 
             # Directional combination: SRSS=1, ABS=2
             dir_combo_map = {"SRSS": 1, "ABS": 2}
             dir_combo_val = dir_combo_map.get(dir_combo.upper(), 1)
-            ret = sm.LoadCases.ResponseSpectrum.SetDirCombination(case_name, dir_combo_val)
+            ret = com_result(sm.LoadCases.ResponseSpectrum.SetDirCombination(case_name, dir_combo_val))
             _check_tuple(ret, "LoadCases.ResponseSpectrum.SetDirCombination")
 
             # Accidental eccentricity
-            ret = sm.LoadCases.ResponseSpectrum.SetEccentricity(case_name, ecc_ratio)
+            ret = com_result(sm.LoadCases.ResponseSpectrum.SetEccentricity(case_name, ecc_ratio))
             _check_tuple(ret, "LoadCases.ResponseSpectrum.SetEccentricity")
 
             # Load data: build lists for each active direction
@@ -241,9 +241,9 @@ def register(mcp: FastMCP) -> None:
             phases = [0.0] * n
             csys = ["Global"] * n
 
-            ret = sm.LoadCases.ResponseSpectrum.SetLoads(
+            ret = com_result(sm.LoadCases.ResponseSpectrum.SetLoads(
                 case_name, n, load_types, func_names, scale_factors, phases, csys, angles
-            )
+            ))
             _check_tuple(ret, "LoadCases.ResponseSpectrum.SetLoads")
 
             return success_response(
@@ -308,17 +308,17 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             # Ensure modal case is selected for output
-            ret = sm.Results.Setup.DeselectAllCasesAndCombosForOutput()
+            ret = com_result(sm.Results.Setup.DeselectAllCasesAndCombosForOutput())
             _check_tuple(ret, "Results.Setup.DeselectAllCasesAndCombosForOutput")
-            ret = sm.Results.Setup.SetCaseSelectedForOutput(modal_case)
+            ret = com_result(sm.Results.Setup.SetCaseSelectedForOutput(modal_case))
             _check_tuple(ret, "Results.Setup.SetCaseSelectedForOutput")
 
             # ModalParticipatingMassRatios returns:
             # Ret, NumberResults, LoadCase, StepType, StepNum,
             # Period, UX, UY, UZ, SumUX, SumUY, SumUZ, RX, RY, RZ, SumRX, SumRY, SumRZ
-            ret = sm.Results.ModalParticipatingMassRatios(
+            ret = com_result(sm.Results.ModalParticipatingMassRatios(
                 0, [], [], [], [], [], [], [], [], [], [], [], [], [], []
-            )
+            ))
 
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response(
@@ -422,7 +422,7 @@ def register(mcp: FastMCP) -> None:
 
             # Select only the requested case if specified
             if case_or_combo:
-                ret = sm.Results.Setup.DeselectAllCasesAndCombosForOutput()
+                ret = com_result(sm.Results.Setup.DeselectAllCasesAndCombosForOutput())
                 _check_tuple(ret, "Results.Setup.DeselectAllCasesAndCombosForOutput")
                 # Try as load case first
                 sm.Results.Setup.SetCaseSelectedForOutput(case_or_combo)
@@ -432,9 +432,9 @@ def register(mcp: FastMCP) -> None:
             # Results.StoryDrifts returns:
             # Ret, NumberResults, Story[], LoadCase[], StepType[], StepNum[],
             # Direction[], Drift[], Label[], X[], Y[], Z[]
-            ret = sm.Results.StoryDrifts(
+            ret = com_result(sm.Results.StoryDrifts(
                 0, [], [], [], [], [], [], [], [], [], []
-            )
+            ))
 
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response(
@@ -522,49 +522,55 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            if case_or_combo:
-                ret = sm.Results.Setup.DeselectAllCasesAndCombosForOutput()
-                _check_tuple(ret, "Results.Setup.DeselectAllCasesAndCombosForOutput")
-                sm.Results.Setup.SetCaseSelectedForOutput(case_or_combo)
-                sm.Results.Setup.SetComboSelectedForOutput(case_or_combo)
-
-            # Results.StoryForces returns:
-            # Ret, NumberResults, Story[], LoadCase[], StepType[], StepNum[],
-            # Location[], P[], VX[], VY[], T[], MX[], MY[]
-            ret = sm.Results.StoryForces(
-                0, [], [], [], [], [], [], [], [], [], [], []
-            )
-
+            # ETABS has no Results.StoryForces API method; story forces are exposed
+            # through the "Story Forces" database table.
+            ret = com_result(sm.DatabaseTables.GetTableForDisplayArray(
+                "Story Forces", [], "", 0, [], 0, []
+            ))
+            # ret, FieldKeyList, TableVersion, FieldsKeysIncluded, NumberRecords, TableData
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response(
                     "Failed to retrieve story forces. "
                     "Ensure analysis results are available.",
                 )
 
-            n      = ret[1]
-            stor   = to_python_list(ret[2])
-            cases  = to_python_list(ret[3])
-            locs   = to_python_list(ret[6])
-            P      = to_python_list(ret[7])
-            VX     = to_python_list(ret[8])
-            VY     = to_python_list(ret[9])
-            T      = to_python_list(ret[10])
-            MX     = to_python_list(ret[11])
-            MY     = to_python_list(ret[12])
+            fields = [str(f) for f in to_python_list(ret[3])]
+            num_records = int(ret[4])
+            data = to_python_list(ret[5])
+            nf = len(fields)
+            lower = {f.lower().replace(" ", ""): j for j, f in enumerate(fields)}
+
+            def col(row_vals, *names):
+                for nm in names:
+                    j = lower.get(nm)
+                    if j is not None:
+                        return row_vals[j]
+                return None
+
+            def num(v):
+                try:
+                    return round(float(v), 2)
+                except (TypeError, ValueError):
+                    return 0.0
 
             forces = []
-            for i in range(n):
+            for i in range(num_records if nf else 0):
+                vals = data[i * nf:(i + 1) * nf]
+                case = col(vals, "outputcase", "loadcase", "case") or ""
+                if case_or_combo and case != case_or_combo:
+                    continue
                 forces.append({
-                    "story":       stor[i]  if i < len(stor)  else "",
-                    "load_case":   cases[i] if i < len(cases) else "",
-                    "location":    locs[i]  if i < len(locs)  else "",
-                    "P":           round(P[i],  2) if i < len(P)  else 0.0,
-                    "VX":          round(VX[i], 2) if i < len(VX) else 0.0,
-                    "VY":          round(VY[i], 2) if i < len(VY) else 0.0,
-                    "T":           round(T[i],  2) if i < len(T)  else 0.0,
-                    "MX":          round(MX[i], 2) if i < len(MX) else 0.0,
-                    "MY":          round(MY[i], 2) if i < len(MY) else 0.0,
+                    "story":     col(vals, "story") or "",
+                    "load_case": case,
+                    "location":  col(vals, "location") or "",
+                    "P":  num(col(vals, "p")),
+                    "VX": num(col(vals, "vx")),
+                    "VY": num(col(vals, "vy")),
+                    "T":  num(col(vals, "t")),
+                    "MX": num(col(vals, "mx")),
+                    "MY": num(col(vals, "my")),
                 })
+            n = len(forces)
 
             return success_response(
                 forces,
@@ -753,12 +759,12 @@ def register(mcp: FastMCP) -> None:
             all_records: list[dict] = []
 
             for direction, case_name in [("X", rsa_case_x), ("Y", rsa_case_y)]:
-                ret = sm.Results.Setup.DeselectAllCasesAndCombosForOutput()
+                ret = com_result(sm.Results.Setup.DeselectAllCasesAndCombosForOutput())
                 _check_tuple(ret, "Results.Setup.DeselectAllCasesAndCombosForOutput")
                 sm.Results.Setup.SetCaseSelectedForOutput(case_name)
                 sm.Results.Setup.SetComboSelectedForOutput(case_name)
 
-                ret = sm.Results.StoryDrifts(0, [], [], [], [], [], [], [], [], [], [])
+                ret = com_result(sm.Results.StoryDrifts(0, [], [], [], [], [], [], [], [], [], []))
                 if not isinstance(ret, tuple) or ret[0] != 0:
                     continue
 

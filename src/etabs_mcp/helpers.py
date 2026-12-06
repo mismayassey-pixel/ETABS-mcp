@@ -48,7 +48,23 @@ def split_com_result(result: Any) -> tuple[int, list]:
     return int(result), []
 
 
-def check_ret(ret: int, method_name: str, *, detail: str = "") -> int:
+def com_result(result: Any) -> tuple:
+    """Normalize a comtypes call result to ``(return_code, *outputs)``.
+
+    comtypes returns a bare int for methods without ByRef outputs, and a list
+    ``[out0, out1, ..., return_code]`` otherwise. The tool code indexes results
+    as ``ret[0]`` = return code, ``ret[1..]`` = outputs (pywin32 convention), so
+    this rotates the return code to the front and always yields a tuple.
+    """
+    if isinstance(result, (list, tuple)):
+        items = list(result)
+        if not items:
+            return (-1,)
+        return tuple([items[-1]] + items[:-1])
+    return (result,)
+
+
+def check_ret(ret: Any, method_name: str, *, detail: str = "") -> int:
     """Check a return value from an ETABS COM call.
 
     ETABS convention: 0 = success, nonzero = failure.
@@ -64,6 +80,8 @@ def check_ret(ret: int, method_name: str, *, detail: str = "") -> int:
     Raises:
         ETABSError: If ret != 0.
     """
+    if isinstance(ret, tuple):  # normalized via com_result()
+        ret = ret[0] if ret else -1
     if ret != 0:
         raise ETABSError(method_name, ret, detail)
     return ret

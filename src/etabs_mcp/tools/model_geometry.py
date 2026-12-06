@@ -18,7 +18,7 @@ from typing import Optional
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import com_result, check_ret, error_response, success_response, to_python_list
 
 
 def register(mcp: FastMCP) -> None:
@@ -56,9 +56,9 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
 
             result_name = ""
-            ret = conn.sap_model.PointObj.AddCartesian(
+            ret = com_result(conn.sap_model.PointObj.AddCartesian(
                 x, y, z, result_name, name, csys
-            )
+            ))
             # The return is (ret_code, name)
             if isinstance(ret, tuple):
                 check_ret(ret[0], "PointObj.AddCartesian")
@@ -110,10 +110,10 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
 
             result_name = ""
-            ret = conn.sap_model.FrameObj.AddByCoord(
+            ret = com_result(conn.sap_model.FrameObj.AddByCoord(
                 x1, y1, z1, x2, y2, z2,
                 result_name, prop_name, name, csys,
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "FrameObj.AddByCoord")
                 result_name = ret[1] if len(ret) > 1 else name
@@ -181,10 +181,10 @@ def register(mcp: FastMCP) -> None:
                 )
 
             result_name = ""
-            ret = conn.sap_model.AreaObj.AddByCoord(
+            ret = com_result(conn.sap_model.AreaObj.AddByCoord(
                 num_points, x_coords, y_coords, z_coords,
                 result_name, prop_name, name, csys,
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "AreaObj.AddByCoord")
                 result_name = ret[1] if len(ret) > 1 else name
@@ -220,7 +220,7 @@ def register(mcp: FastMCP) -> None:
 
             num_names = 0
             names = []
-            ret = sm.PointObj.GetNameList(num_names, names)
+            ret = com_result(sm.PointObj.GetNameList(num_names, names))
             if isinstance(ret, tuple):
                 num_names = ret[1] if len(ret) > 1 else 0
                 names = to_python_list(ret[2]) if len(ret) > 2 else []
@@ -230,7 +230,7 @@ def register(mcp: FastMCP) -> None:
             points = []
             for name in names:
                 x, y, z = 0.0, 0.0, 0.0
-                coord_ret = sm.PointObj.GetCoordCartesian(name, x, y, z)
+                coord_ret = com_result(sm.PointObj.GetCoordCartesian(name, x, y, z))
                 if isinstance(coord_ret, tuple) and coord_ret[0] == 0:
                     x, y, z = coord_ret[1], coord_ret[2], coord_ret[3]
                 points.append({"name": name, "x": x, "y": y, "z": z})
@@ -263,7 +263,7 @@ def register(mcp: FastMCP) -> None:
 
             num_names = 0
             names = []
-            ret = sm.FrameObj.GetNameList(num_names, names)
+            ret = com_result(sm.FrameObj.GetNameList(num_names, names))
             if isinstance(ret, tuple):
                 num_names = ret[1] if len(ret) > 1 else 0
                 names = to_python_list(ret[2]) if len(ret) > 2 else []
@@ -274,7 +274,7 @@ def register(mcp: FastMCP) -> None:
             for name in names:
                 frame_info = {"name": name}
                 try:
-                    pts_ret = sm.FrameObj.GetPoints(name, "", "")
+                    pts_ret = com_result(sm.FrameObj.GetPoints(name, "", ""))
                     if isinstance(pts_ret, tuple) and pts_ret[0] == 0:
                         frame_info["point_i"] = pts_ret[1]
                         frame_info["point_j"] = pts_ret[2]
@@ -282,7 +282,7 @@ def register(mcp: FastMCP) -> None:
                     pass
 
                 try:
-                    sec_ret = sm.FrameObj.GetSection(name, "", "")
+                    sec_ret = com_result(sm.FrameObj.GetSection(name, "", ""))
                     if isinstance(sec_ret, tuple) and sec_ret[0] == 0:
                         frame_info["section"] = sec_ret[1]
                 except Exception:
@@ -318,7 +318,7 @@ def register(mcp: FastMCP) -> None:
 
             num_names = 0
             names = []
-            ret = sm.AreaObj.GetNameList(num_names, names)
+            ret = com_result(sm.AreaObj.GetNameList(num_names, names))
             if isinstance(ret, tuple):
                 num_names = ret[1] if len(ret) > 1 else 0
                 names = to_python_list(ret[2]) if len(ret) > 2 else []
@@ -329,7 +329,7 @@ def register(mcp: FastMCP) -> None:
             for name in names:
                 area_info = {"name": name}
                 try:
-                    pts_ret = sm.AreaObj.GetPoints(name, 0, [])
+                    pts_ret = com_result(sm.AreaObj.GetPoints(name, 0, []))
                     if isinstance(pts_ret, tuple) and pts_ret[0] == 0:
                         area_info["num_points"] = pts_ret[1]
                         area_info["points"] = to_python_list(pts_ret[2])
@@ -337,7 +337,7 @@ def register(mcp: FastMCP) -> None:
                     pass
 
                 try:
-                    sec_ret = sm.AreaObj.GetProperty(name, "")
+                    sec_ret = com_result(sm.AreaObj.GetProperty(name, ""))
                     if isinstance(sec_ret, tuple) and sec_ret[0] == 0:
                         area_info["section"] = sec_ret[1]
                 except Exception:
@@ -391,7 +391,7 @@ def register(mcp: FastMCP) -> None:
                     suggestion="Use one of: point, frame, area, link.",
                 )
 
-            ret = obj_interface.Delete(name)
+            ret = com_result(obj_interface.Delete(name))
             if isinstance(ret, tuple):
                 check_ret(ret[0], f"{object_type}.Delete")
             else:

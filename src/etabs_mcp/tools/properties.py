@@ -16,7 +16,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, split_com_result, success_response, to_python_list
+from etabs_mcp.helpers import check_ret, com_result, error_response, split_com_result, success_response, to_python_list
 
 # ETABS material types
 MATERIAL_TYPES = {
@@ -72,7 +72,7 @@ def register(mcp: FastMCP) -> None:
 
             mat_type = MATERIAL_TYPES.get(material_type, 2)
 
-            ret = sm.PropMaterial.SetMaterial(name, mat_type)
+            ret = com_result(sm.PropMaterial.SetMaterial(name, mat_type))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "PropMaterial.SetMaterial")
             else:
@@ -164,33 +164,33 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             if shape == "Rectangular":
-                ret = sm.PropFrame.SetRectangle(name, material, depth, width)
+                ret = com_result(sm.PropFrame.SetRectangle(name, material, depth, width))
             elif shape == "Circular":
-                ret = sm.PropFrame.SetCircle(name, material, depth)
+                ret = com_result(sm.PropFrame.SetCircle(name, material, depth))
             elif shape == "Pipe":
-                ret = sm.PropFrame.SetPipe(name, material, depth, web_thickness)
+                ret = com_result(sm.PropFrame.SetPipe(name, material, depth, web_thickness))
             elif shape == "Box":
-                ret = sm.PropFrame.SetTube(
+                ret = com_result(sm.PropFrame.SetTube(
                     name, material, depth, width,
                     flange_thickness_top, web_thickness,
-                )
+                ))
             elif shape == "I":
-                ret = sm.PropFrame.SetISection(
+                ret = com_result(sm.PropFrame.SetISection(
                     name, material, depth,
                     flange_width_top, flange_thickness_top,
                     web_thickness,
                     flange_width_bot, flange_thickness_bot,
-                )
+                ))
             elif shape == "Tee":
-                ret = sm.PropFrame.SetTee(
+                ret = com_result(sm.PropFrame.SetTee(
                     name, material, depth,
                     flange_width_top, flange_thickness_top, web_thickness,
-                )
+                ))
             elif shape == "Channel":
-                ret = sm.PropFrame.SetChannel(
+                ret = com_result(sm.PropFrame.SetChannel(
                     name, material, depth,
                     flange_width_top, flange_thickness_top, web_thickness,
-                )
+                ))
             else:
                 return error_response(
                     f"Unsupported shape '{shape}'.",
@@ -295,9 +295,9 @@ def register(mcp: FastMCP) -> None:
             }
             st = type_map.get(section_type, shell_type)
 
-            ret = sm.PropArea.SetShell_1(
+            ret = com_result(sm.PropArea.SetShell_1(
                 name, st, False, material, 0.0, thickness, thickness,
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "PropArea.SetShell_1")
             else:
@@ -324,7 +324,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.PropArea.GetNameList(0, [])
+            ret = com_result(sm.PropArea.GetNameList(0, []))
             if isinstance(ret, tuple) and ret[0] == 0:
                 names = to_python_list(ret[2]) if len(ret) > 2 else []
                 return success_response(names, message=f"Found {len(names)} area section(s).")
@@ -355,7 +355,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.PropRebar.SetRebar(name, area, diameter)
+            ret = com_result(sm.PropRebar.SetRebar(name, area, diameter))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "PropRebar.SetRebar")
             else:

@@ -13,7 +13,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import com_result, check_ret, error_response, success_response, to_python_list
 
 
 def register(mcp: FastMCP) -> None:
@@ -33,7 +33,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.DatabaseTables.GetAllTables(0, [], [], [])
+            ret = com_result(sm.DatabaseTables.GetAllTables(0, [], [], []))
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response("Failed to get available tables.")
 
@@ -75,15 +75,17 @@ def register(mcp: FastMCP) -> None:
 
             # GetTableForDisplayArray signature:
             # TableKey, FieldKeyList, GroupName, TableVersion, FieldsKeysIncluded, NumberRecords, TableData
-            ret = sm.DatabaseTables.GetTableForDisplayArray(
+            ret = com_result(sm.DatabaseTables.GetTableForDisplayArray(
                 table_key, [], group_name, 0, [], 0, []
-            )
+            ))
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response(f"Failed to get data for table '{table_key}'.")
 
-            fields = to_python_list(ret[4])
-            num_records = ret[5]
-            data = to_python_list(ret[6])
+            # com_result order: ret, FieldKeyList, TableVersion, FieldsKeysIncluded,
+            # NumberRecords, TableData
+            fields = to_python_list(ret[3])
+            num_records = int(ret[4])
+            data = to_python_list(ret[5])
             
             num_fields = len(fields)
             if num_fields == 0 or num_records == 0:
@@ -137,9 +139,9 @@ def register(mcp: FastMCP) -> None:
                 flat_data.extend(row)
 
             table_version = 0
-            ret = sm.DatabaseTables.SetTableForEditingArray(
+            ret = com_result(sm.DatabaseTables.SetTableForEditingArray(
                 table_key, table_version, fields, len(data_rows), flat_data
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "DatabaseTables.SetTableForEditingArray")
             else:
@@ -166,7 +168,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.DatabaseTables.ApplyEditedTables(False, 0, 0, 0, "")
+            ret = com_result(sm.DatabaseTables.ApplyEditedTables(False, 0, 0, 0, ""))
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return error_response("Failed to apply table edits.")
 

@@ -13,7 +13,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import com_result, check_ret, error_response, success_response, to_python_list
 
 
 def register(mcp: FastMCP) -> None:
@@ -43,7 +43,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             if clear_previous:
-                sm.Select.ClearSelection()
+                sm.SelectObj.ClearSelection()
 
             type_map = {
                 "point": sm.PointObj,
@@ -55,7 +55,7 @@ def register(mcp: FastMCP) -> None:
             if obj_interface is None:
                 return error_response(f"Unknown object type '{object_type}'.")
 
-            ret = obj_interface.SetSelected(name, True)
+            ret = com_result(obj_interface.SetSelected(name, True))
             if isinstance(ret, tuple):
                 check_ret(ret[0], f"{object_type}.SetSelected")
             else:
@@ -79,7 +79,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.Select.GetSelected(0, [], [])
+            ret = com_result(sm.SelectObj.GetSelected(0, [], []))
             if not isinstance(ret, tuple) or ret[0] != 0:
                 return success_response([], message="No objects selected.")
 
@@ -128,10 +128,10 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.GroupDef.SetGroup(
+            ret = com_result(sm.GroupDef.SetGroup(
                 group_name, color, specified_for_selection, specified_for_section_cut,
                 specified_for_steel_design, specified_for_concrete_design, True, True, True
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "GroupDef.SetGroup")
             else:
@@ -176,7 +176,7 @@ def register(mcp: FastMCP) -> None:
             if obj_interface is None:
                 return error_response(f"Unknown object type '{object_type}'.")
 
-            ret = obj_interface.SetGroupAssign(name, group_name, remove)
+            ret = com_result(obj_interface.SetGroupAssign(name, group_name, remove))
             if isinstance(ret, tuple):
                 check_ret(ret[0], f"{object_type}.SetGroupAssign")
             else:

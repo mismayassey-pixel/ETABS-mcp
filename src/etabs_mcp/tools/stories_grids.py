@@ -13,7 +13,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, split_com_result, success_response, to_python_list
+from etabs_mcp.helpers import check_ret, com_result, error_response, split_com_result, success_response, to_python_list
 
 
 def register(mcp: FastMCP) -> None:
@@ -96,11 +96,11 @@ def register(mcp: FastMCP) -> None:
             splice = [False] * n
             splice_height = [0.0] * n
 
-            ret = sm.Story.SetStories_2(
+            ret = com_result(sm.Story.SetStories_2(
                 n, story_names, story_heights,
                 is_master, similar_to, splice, splice_height,
                 bottom_elevation, "",
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "Story.SetStories_2")
             else:
@@ -207,11 +207,11 @@ def register(mcp: FastMCP) -> None:
             for s in y_spacings:
                 y_ords.append(y_ords[-1] + s)
 
-            ret = sm.GridSys.SetGridSys(
+            ret = com_result(sm.GridSys.SetGridSys(
                 name, nx, ny,
                 x_ords, y_ords,
                 x_grid_ids, y_grid_ids,
-            )
+            ))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "GridSys.SetGridSys")
             else:

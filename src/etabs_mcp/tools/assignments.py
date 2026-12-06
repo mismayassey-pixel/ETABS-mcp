@@ -15,7 +15,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import ITEM_TYPE, check_ret, error_response, success_response
+from etabs_mcp.helpers import com_result, ITEM_TYPE, check_ret, error_response, success_response
 
 
 def register(mcp: FastMCP) -> None:
@@ -45,7 +45,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.FrameObj.SetSection(name, section_name, it)
+            ret = com_result(sm.FrameObj.SetSection(name, section_name, it))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "FrameObj.SetSection")
             else:
@@ -99,7 +99,7 @@ def register(mcp: FastMCP) -> None:
             end_values = [0.0] * 6
             it = ITEM_TYPE.get(item_type, 0)
 
-            ret = sm.FrameObj.SetReleases(name, ii, jj, start_values, end_values, it)
+            ret = com_result(sm.FrameObj.SetReleases(name, ii, jj, start_values, end_values, it))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "FrameObj.SetReleases")
             else:
@@ -136,7 +136,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.AreaObj.SetProperty(name, section_name, it)
+            ret = com_result(sm.AreaObj.SetProperty(name, section_name, it))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "AreaObj.SetProperty")
             else:
@@ -173,7 +173,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.AreaObj.SetDiaphragm(name, diaphragm_name, it)
+            ret = com_result(sm.AreaObj.SetDiaphragm(name, diaphragm_name, it))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "AreaObj.SetDiaphragm")
             else:
@@ -210,7 +210,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.PierLabel.SetPier(name, pier_name, it)
+            ret = com_result(sm.PierLabel.SetPier(name, pier_name, it))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "PierLabel.SetPier")
             else:
@@ -247,7 +247,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             it = ITEM_TYPE.get(item_type, 0)
-            ret = sm.SpandrelLabel.SetSpandrel(name, spandrel_name, it)
+            ret = com_result(sm.SpandrelLabel.SetSpandrel(name, spandrel_name, it))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "SpandrelLabel.SetSpandrel")
             else:

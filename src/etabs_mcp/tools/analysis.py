@@ -13,7 +13,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import com_result, check_ret, error_response, success_response, to_python_list
 
 
 def register(mcp: FastMCP) -> None:
@@ -35,7 +35,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.Analyze.RunAnalysis()
+            ret = com_result(sm.Analyze.RunAnalysis())
             if isinstance(ret, tuple):
                 check_ret(ret[0], "Analyze.RunAnalysis")
             else:
@@ -62,7 +62,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.Analyze.GetCaseStatus(0, [], [])
+            ret = com_result(sm.Analyze.GetCaseStatus(0, [], []))
             if isinstance(ret, tuple) and ret[0] == 0:
                 names = to_python_list(ret[2]) if len(ret) > 2 else []
                 statuses_int = to_python_list(ret[3]) if len(ret) > 3 else []
@@ -104,7 +104,7 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
 
             dof = [u1, u2, u3, r1, r2, r3]
-            ret = sm.Analyze.SetActiveDOF(dof)
+            ret = com_result(sm.Analyze.SetActiveDOF(dof))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "Analyze.SetActiveDOF")
             else:
@@ -128,7 +128,7 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.Analyze.DeleteResults(0, "")
+            ret = com_result(sm.Analyze.DeleteResults(0, ""))
             if isinstance(ret, tuple):
                 check_ret(ret[0], "Analyze.DeleteResults")
             else:

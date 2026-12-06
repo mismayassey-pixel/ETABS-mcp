@@ -18,6 +18,7 @@ from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
 from etabs_mcp.helpers import (
+    com_result,
     UNITS,
     UNITS_REVERSE,
     check_ret,
@@ -106,23 +107,23 @@ def register(mcp: FastMCP) -> None:
             sm = conn.sap_model
             unit_val = UNITS.get(units, 4)  # default kip_ft_F
 
-            ret = sm.InitializeNewModel(unit_val)
+            ret = com_result(sm.InitializeNewModel(unit_val))
             check_ret(ret, "InitializeNewModel")
 
             if template == "steel_deck":
-                ret = sm.File.NewSteelDeck(
+                ret = com_result(sm.File.NewSteelDeck(
                     num_stories, typical_story_height, bottom_story_height,
                     num_bays_x, num_bays_y, bay_width_x, bay_width_y,
-                )
+                ))
                 check_ret(ret, "File.NewSteelDeck")
             elif template == "grid_only":
-                ret = sm.File.NewGridOnly(
+                ret = com_result(sm.File.NewGridOnly(
                     num_stories, typical_story_height, bottom_story_height,
                     num_bays_x, num_bays_y, bay_width_x, bay_width_y,
-                )
+                ))
                 check_ret(ret, "File.NewGridOnly")
             else:
-                ret = sm.File.NewBlank()
+                ret = com_result(sm.File.NewBlank())
                 check_ret(ret, "File.NewBlank")
 
             return success_response(
@@ -154,7 +155,7 @@ def register(mcp: FastMCP) -> None:
             if not conn.attached:
                 conn.connect()
 
-            ret = conn.sap_model.File.OpenFile(file_path)
+            ret = com_result(conn.sap_model.File.OpenFile(file_path))
             check_ret(ret, "File.OpenFile", detail=f"path={file_path}")
             return success_response(
                 {"file_path": file_path},
@@ -189,10 +190,10 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
 
             if file_path:
-                ret = conn.sap_model.File.Save(file_path)
+                ret = com_result(conn.sap_model.File.Save(file_path))
                 check_ret(ret, "File.Save", detail=f"path={file_path}")
             else:
-                ret = conn.sap_model.File.Save()
+                ret = com_result(conn.sap_model.File.Save())
                 check_ret(ret, "File.Save")
 
             saved_path = conn.sap_model.GetModelFilename()
@@ -227,9 +228,9 @@ def register(mcp: FastMCP) -> None:
             if save_first:
                 conn.sap_model.File.Save()
 
-            ret = conn.sap_model.InitializeNewModel()
+            ret = com_result(conn.sap_model.InitializeNewModel())
             check_ret(ret, "InitializeNewModel")
-            ret = conn.sap_model.File.NewBlank()
+            ret = com_result(conn.sap_model.File.NewBlank())
             check_ret(ret, "File.NewBlank")
 
             return success_response(message="Model closed. Blank model active.")
@@ -266,7 +267,7 @@ def register(mcp: FastMCP) -> None:
                     suggestion=f"Valid units: {', '.join(UNITS.keys())}",
                 )
 
-            ret = conn.sap_model.SetPresentUnits(unit_val)
+            ret = com_result(conn.sap_model.SetPresentUnits(unit_val))
             check_ret(ret, "SetPresentUnits")
             return success_response(
                 {"units": units},
