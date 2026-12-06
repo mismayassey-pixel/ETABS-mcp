@@ -46,8 +46,14 @@ def register(mcp: FastMCP) -> None:
         try:
             conn = get_connection()
             if not conn.attached:
-                conn.connect(attach_to_existing=True)
+                # Read-only tool: attach only, never launch a hidden ETABS instance.
+                conn.connect(attach_to_existing=True, allow_launch=False)
             status = conn.get_status()
+            if status.get("model_file") == "(unable to query)":
+                # Stale COM reference (ETABS was closed/restarted): re-attach once.
+                conn.release()
+                conn.connect(attach_to_existing=True, allow_launch=False)
+                status = conn.get_status()
             return success_response(status)
         except Exception as exc:
             return error_response(

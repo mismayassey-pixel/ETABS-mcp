@@ -41,6 +41,7 @@ class ETABSConnection:
         *,
         attach_to_existing: bool = True,
         program_path: Optional[str] = None,
+        allow_launch: bool = True,
     ) -> None:
         """Connect to ETABS — either attach to a running instance or launch a new one.
 
@@ -76,6 +77,11 @@ class ETABSConnection:
                 logger.info("Attached to running ETABS instance.")
                 return
             except OSError:
+                if not allow_launch:
+                    raise ConnectionError(
+                        "No running ETABS instance found in this desktop session "
+                        "(launch disabled). Start ETABS, then call etabs_get_status."
+                    )
                 logger.info("No running ETABS instance found; will try to launch.")
 
         # Strategy 2: Launch a new instance via the Helper COM object ---------------
@@ -113,8 +119,15 @@ class ETABSConnection:
         self.attached = True
         logger.info("Launched and connected to a new ETABS instance.")
 
+    def release(self) -> None:
+        """Drop COM references WITHOUT closing ETABS (safe for a user-owned instance)."""
+        self.etabs_object = None
+        self.sap_model = None
+        self.attached = False
+        logger.info("Released ETABS COM references (ETABS left running).")
+
     def disconnect(self, *, save: bool = False) -> None:
-        """Disconnect from ETABS.
+        """Disconnect from ETABS and EXIT the ETABS application.
 
         Args:
             save: If True, save the model before closing.

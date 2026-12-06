@@ -52,7 +52,7 @@ async def server_lifespan(server: FastMCP) -> AsyncIterator[dict]:
     try:
         # Try to attach to a running instance. We don't launch a new one automatically
         # to avoid unexpected ETABS windows popping up during server boot.
-        conn.connect(attach_to_existing=True)
+        conn.connect(attach_to_existing=True, allow_launch=False)
     except Exception as exc:
         logger.warning("Could not auto-connect to ETABS on startup: %s. "
                        "Use etabs_get_status or etabs_new_model to connect later.", exc)
@@ -63,7 +63,7 @@ async def server_lifespan(server: FastMCP) -> AsyncIterator[dict]:
     if conn.attached:
         # We don't save or close ETABS on shutdown because the user might still
         # be working in the UI. We just disconnect the COM references.
-        conn.disconnect(save=False)
+        conn.release()
 
 
 # Initialize the FastMCP server.
