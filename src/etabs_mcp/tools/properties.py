@@ -16,7 +16,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import check_ret, error_response, split_com_result, success_response, to_python_list
 
 # ETABS material types
 MATERIAL_TYPES = {
@@ -99,26 +99,27 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.PropMaterial.GetNameList(0, [])
-            if isinstance(ret, tuple) and ret[0] == 0:
-                names = to_python_list(ret[2]) if len(ret) > 2 else []
-                materials = []
-                for mat_name in names:
-                    try:
-                        type_ret = sm.PropMaterial.GetMaterial(mat_name, 0)
-                        if isinstance(type_ret, tuple) and type_ret[0] == 0:
-                            mat_type_num = type_ret[1]
-                            mat_type_str = next(
-                                (k for k, v in MATERIAL_TYPES.items() if v == mat_type_num),
-                                "Unknown",
-                            )
-                        else:
-                            mat_type_str = "Unknown"
-                    except Exception:
-                        mat_type_str = "Unknown"
-                    materials.append({"name": mat_name, "type": mat_type_str})
-                return success_response(materials, message=f"Found {len(materials)} material(s).")
-            return success_response([], message="No materials found.")
+            code, out = split_com_result(sm.PropMaterial.GetNameList(0, []))
+            if code != 0:
+                return error_response(f"PropMaterial.GetNameList failed (code {code}).")
+            names = to_python_list(out[1]) if len(out) > 1 else []
+            if not names:
+                return success_response([], message="No materials found.")
+            materials = []
+            for mat_name in names:
+                mat_type_str = "Unknown"
+                try:
+                    # GetTypeOAPI(Name, MatType, SymType) -> [MatType, SymType, ret]
+                    tcode, t = split_com_result(sm.PropMaterial.GetTypeOAPI(mat_name, 0, 0))
+                    if tcode == 0 and t:
+                        mat_type_str = next(
+                            (k for k, v in MATERIAL_TYPES.items() if v == t[0]),
+                            f"Type {t[0]}",
+                        )
+                except Exception:
+                    pass
+                materials.append({"name": mat_name, "type": mat_type_str})
+            return success_response(materials, message=f"Found {len(materials)} material(s).")
         except Exception as exc:
             return error_response(str(exc))
 
@@ -222,11 +223,41 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.PropFrame.GetNameList(0, [])
-            if isinstance(ret, tuple) and ret[0] == 0:
-                names = to_python_list(ret[2]) if len(ret) > 2 else []
-                return success_response(names, message=f"Found {len(names)} frame section(s).")
-            return success_response([], message="No frame sections found.")
+            code, out = split_com_result(sm.PropFrame.GetNameList(0, []))
+            if code != 0:
+                return error_response(f"PropFrame.GetNameList failed (code {code}).")
+            names = to_python_list(out[1]) if len(out) > 1 else []
+            if not names:
+                return success_response([], message="No frame sections found.")
+
+            shape_names = {1: "I", 2: "Channel", 3: "Tee", 4: "Angle", 5: "DoubleAngle",
+                           6: "Box", 7: "Pipe", 8: "Rectangular", 9: "Circle", 10: "General"}
+            sections = []
+            for sec in names:
+                entry: dict = {"name": sec}
+                try:
+                    tcode, t = split_com_result(sm.PropFrame.GetTypeOAPI(sec, 0))
+                    if tcode == 0 and t:
+                        entry["shape"] = shape_names.get(t[0], f"Type {t[0]}")
+                    mcode, m = split_com_result(sm.PropFrame.GetMaterial(sec, ""))
+                    if mcode == 0 and m:
+                        entry["material"] = m[0]
+                    if entry.get("shape") == "I":
+                        dcode, d = split_com_result(sm.PropFrame.GetISection(
+                            sec, "", "", 0, 0, 0, 0, 0, 0, 0, "", ""))
+                        if dcode == 0 and len(d) >= 8:
+                            entry["dimensions"] = {"depth": d[2], "flange_width_top": d[3],
+                                                   "flange_thickness_top": d[4], "web_thickness": d[5],
+                                                   "flange_width_bot": d[6], "flange_thickness_bot": d[7]}
+                    elif entry.get("shape") == "Rectangular":
+                        dcode, d = split_com_result(sm.PropFrame.GetRectangle(
+                            sec, "", "", 0, 0, 0, "", ""))
+                        if dcode == 0 and len(d) >= 4:
+                            entry["dimensions"] = {"depth": d[2], "width": d[3]}
+                except Exception as sexc:
+                    entry["detail_error"] = str(sexc)
+                sections.append(entry)
+            return success_response(sections, message=f"Found {len(sections)} frame section(s).")
         except Exception as exc:
             return error_response(str(exc))
 

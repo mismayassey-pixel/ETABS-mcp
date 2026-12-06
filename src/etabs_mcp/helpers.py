@@ -33,6 +33,21 @@ class ETABSError(Exception):
         super().__init__(msg)
 
 
+def split_com_result(result: Any) -> tuple[int, list]:
+    """Split a comtypes result into (return_code, outputs).
+
+    comtypes returns ByRef output parameters first and the ETABS integer
+    return code LAST, e.g. GetNameList -> [count, names, ret]. A bare int means
+    the method had no outputs.
+    """
+    if isinstance(result, (list, tuple)):
+        items = list(result)
+        if not items:
+            return -1, []
+        return int(items[-1]), items[:-1]
+    return int(result), []
+
+
 def check_ret(ret: int, method_name: str, *, detail: str = "") -> int:
     """Check a return value from an ETABS COM call.
 

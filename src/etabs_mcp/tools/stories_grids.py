@@ -13,7 +13,7 @@ from __future__ import annotations
 from mcp.server.fastmcp import FastMCP
 
 from etabs_mcp.etabs_connection import get_connection
-from etabs_mcp.helpers import check_ret, error_response, success_response, to_python_list
+from etabs_mcp.helpers import check_ret, error_response, split_com_result, success_response, to_python_list
 
 
 def register(mcp: FastMCP) -> None:
@@ -33,20 +33,20 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.Story.GetStories_2(
-                0, [], [], [], [], [], [], [], 0, ""
-            )
-            if not isinstance(ret, tuple) or ret[0] != 0:
-                return error_response("Failed to get stories.")
+            # Outputs: BaseElevation, NumberStories, StoryNames, StoryElevations,
+            # StoryHeights, IsMasterStory, SimilarToStory, SpliceAbove,
+            # SpliceHeight, Color  (return code last)
+            code, out = split_com_result(sm.Story.GetStories_2())
+            if code != 0 or len(out) < 7:
+                return error_response(f"Story.GetStories_2 failed (code {code}).")
 
-            num = ret[1]
-            story_names = to_python_list(ret[2])
-            elevations = to_python_list(ret[3])
-            heights = to_python_list(ret[4])
-            is_master = to_python_list(ret[5])
-            similar_to = to_python_list(ret[6])
-            splice = to_python_list(ret[7])
-            splice_height = to_python_list(ret[8])
+            base_elevation = out[0]
+            num = int(out[1])
+            story_names = to_python_list(out[2])
+            elevations = to_python_list(out[3])
+            heights = to_python_list(out[4])
+            is_master = to_python_list(out[5])
+            similar_to = to_python_list(out[6])
 
             stories = []
             for i in range(num):
@@ -55,10 +55,12 @@ def register(mcp: FastMCP) -> None:
                     "elevation": elevations[i] if i < len(elevations) else 0,
                     "height": heights[i] if i < len(heights) else 0,
                     "is_master": bool(is_master[i]) if i < len(is_master) else True,
-                    "similar_to": similar_to[i] if i < len(similar_to) else "",
+                    "similar_to": (similar_to[i] or "") if i < len(similar_to) else "",
                 })
 
-            return success_response(stories, message=f"Found {num} stories.")
+            return success_response(
+                stories, message=f"Found {num} stories (base elevation {base_elevation})."
+            )
         except Exception as exc:
             return error_response(str(exc))
 
@@ -125,11 +127,40 @@ def register(mcp: FastMCP) -> None:
             conn.ensure_connected()
             sm = conn.sap_model
 
-            ret = sm.GridSys.GetNameList(0, [])
-            if isinstance(ret, tuple) and ret[0] == 0:
-                names = to_python_list(ret[2]) if len(ret) > 2 else []
-                return success_response(names, message=f"Found {len(names)} grid system(s).")
-            return success_response([], message="No grid systems found.")
+            code, out = split_com_result(sm.GridSys.GetNameList(0, []))
+            if code != 0:
+                return error_response(f"GridSys.GetNameList failed (code {code}).")
+            names = to_python_list(out[1]) if len(out) > 1 else []
+            if not names:
+                return success_response([], message="No grid systems found.")
+
+            def _spacings(ords: list) -> list:
+                s = sorted(ords)
+                return [round(b - a, 6) for a, b in zip(s, s[1:])]
+
+            systems = []
+            for gname in names:
+                entry: dict = {"name": gname}
+                try:
+                    gcode, g = split_com_result(sm.GridSys.GetGridSys_2(
+                        gname, 0, 0, 0, "", 0, 0, [], [], [], [], [], [], [], []))
+                    if gcode == 0 and len(g) >= 10:
+                        ord_x = to_python_list(g[8])
+                        ord_y = to_python_list(g[9])
+                        entry.update({
+                            "origin": {"x": g[0], "y": g[1], "rz": g[2]},
+                            "type": g[3],
+                            "x_lines": [{"id": i, "ordinate": o} for i, o in zip(to_python_list(g[6]), ord_x)],
+                            "y_lines": [{"id": i, "ordinate": o} for i, o in zip(to_python_list(g[7]), ord_y)],
+                            "x_spacings": _spacings(ord_x),
+                            "y_spacings": _spacings(ord_y),
+                        })
+                    else:
+                        entry["detail_error"] = f"GetGridSys_2 code {gcode}"
+                except Exception as gexc:  # non-Cartesian grids etc.
+                    entry["detail_error"] = str(gexc)
+                systems.append(entry)
+            return success_response(systems, message=f"Found {len(systems)} grid system(s).")
         except Exception as exc:
             return error_response(str(exc))
 
